@@ -48,6 +48,8 @@ struct GeneralSettings: View {
     @State private var loginError: String?
     @State private var showingLicenses = false
     @State private var language = AppLanguage.saved
+    /// Groups whose sub-groups are open in Sidebar Groups (Text, Images). Closed at first.
+    @State private var openGroups: Set<ClipCategory> = []
 
     private var languageBinding: Binding<AppLanguage> {
         Binding(get: { language }, set: { newValue in
@@ -56,19 +58,54 @@ struct GeneralSettings: View {
         })
     }
 
-    private func groupColumn(_ categories: [ClipCategory]) -> some View {
+    /// The sidebar's groups in its order, one under the other. Text and Images open with the
+    /// arrow to show their sub-groups; closed, they say how many of them show.
+    private var groupTree: some View {
         VStack(alignment: .leading, spacing: 7) {
-            ForEach(categories) { category in
-                if ClipCategory.optional.contains(category) {
-                    Toggle(category.title, isOn: groupBinding(category))
-                        .toggleStyle(.checkbox)
-                        .padding(.leading, category.isSubgroup ? 20 : 0)
-                } else {
-                    Toggle(category.title, isOn: .constant(true))
-                        .toggleStyle(.checkbox)
-                        .disabled(true)
+            ForEach(ClipCategory.sidebarOrder.filter { $0 != .all && !$0.isSubgroup }) { category in
+                let children = ClipCategory.sidebarOrder.filter { $0.parent == category }
+                HStack(spacing: 4) {
+                    if children.isEmpty {
+                        Color.clear.frame(width: 16, height: 16)
+                    } else {
+                        Button {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                if openGroups.contains(category) { openGroups.remove(category) } else { openGroups.insert(category) }
+                            }
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .rotationEffect(.degrees(openGroups.contains(category) ? 90 : 0))
+                                .frame(width: 16, height: 16)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    groupToggle(category)
+                    if !children.isEmpty, !openGroups.contains(category) {
+                        let shown = children.filter { !settings.hiddenGroups.contains($0.rawValue) }.count.formatted()
+                        let total = children.count.formatted()
+                        Text("\(shown) of \(total) shown")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 6)
+                    }
+                }
+                if openGroups.contains(category) {
+                    ForEach(children) { child in
+                        groupToggle(child).padding(.leading, 40)
+                    }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func groupToggle(_ category: ClipCategory) -> some View {
+        if ClipCategory.optional.contains(category) {
+            Toggle(category.title, isOn: groupBinding(category)).toggleStyle(.checkbox)
+        } else {
+            Toggle(category.title, isOn: .constant(true)).toggleStyle(.checkbox).disabled(true)
         }
     }
 
@@ -214,13 +251,8 @@ struct GeneralSettings: View {
             SettingsDivider()
             SettingsSection {
                 SettingRow(label: "Sidebar Groups", alignment: .top, labelOffset: 1) {
-                    // The sidebar's tree: sub-groups indented under their group. Text and Hidden
-                    // always show, so their boxes are on and dimmed.
-                    HStack(alignment: .top, spacing: 36) {
-                        groupColumn([.text, .code, .data, .emails, .phones, .ips, .colors])
-                        groupColumn([.links, .images, .screenshots, .files])
-                        groupColumn([.pinned, .snippets, .hidden])
-                    }
+                    // The sidebar's tree. Text and Hidden always show, so their boxes are on and dimmed.
+                    groupTree
                     SettingNote("A group you turn off leaves the sidebar only: its items still show in All and in search. Text and Hidden always show.")
                 }
             }

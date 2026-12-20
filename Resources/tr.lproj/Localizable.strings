@@ -19,6 +19,7 @@
 "%@ new items" = "%@ yeni öğe";
 "%@ new items, %@ already in your history." = "%@ yeni öğe; %@ öğe zaten geçmişindeydi.";
 "%@ of %@" = "%@ / %@";
+"%@ of %@ shown" = "%@ / %@ gösteriliyor";
 "%@ of them are pinned. This cannot be undone." = "%@ tanesi sabitlenmiş. Bu işlem geri alınamaz.";
 "%@ of these are older than your Keep History limit and would be removed the next time Trove cleans up." = "Bunların %@ tanesi Geçmişi Sakla süresinden eski; Trove bir sonraki temizlikte bunları siler.";
 "%@ selected" = "%@ seçildi";

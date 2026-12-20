@@ -154,9 +154,12 @@ struct SettingMenu<Value: Hashable, Options: View>: View {
     @ViewBuilder let options: Options
 
     var body: some View {
+        // A minimum width: on macOS 27 a menu picker can measure itself before its items load
+        // and stay a few points wide, with the value cut off (Dec 2026).
         Picker("", selection: $selection) { options }
             .labelsHidden()
             .pickerStyle(.menu)
+            .frame(minWidth: 200, alignment: .leading)
             .fixedSize()
     }
 }
