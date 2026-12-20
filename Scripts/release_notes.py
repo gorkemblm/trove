@@ -25,6 +25,7 @@ def inline(line):
     line = html.escape(line)
     line = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", line)
     line = re.sub(r"`(.+?)`", r"<code>\1</code>", line)
+    line = re.sub(r"(?<![*\w])\*([^*]+?)\*(?![*\w])", r"<i>\1</i>", line)
     return re.sub(r"\[(.+?)\]\((.+?)\)", r'<a href="\2">\1</a>', line)
 
 

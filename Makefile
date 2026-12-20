@@ -128,12 +128,14 @@ release: app
 # The update list (Sparkle appcast) for the notarized disk images in build/releases. Each
 # image is signed with the EdDSA key in the login keychain (generate_keys made it once), and
 # its release notes (from CHANGELOG.md) are embedded. Each image is downloaded from its own
-# GitHub release: .../releases/download/v<version>/Trove-<version>.dmg.
+# GitHub release: .../releases/download/v<version>/Trove-<version>.dmg. No delta updates: they
+# would need their own uploads, and a full image is about 10 MB.
 SPARKLE_BIN = $(SCRATCH)/artifacts/sparkle/Sparkle/bin
 DOWNLOADS = https://github.com/$(RELEASES_REPO)/releases/download
 appcast:
 	@ls build/releases/$(APP_NAME)-*.dmg >/dev/null 2>&1 || { echo "No disk images in build/releases: run make release first"; exit 1; }
-	"$(SPARKLE_BIN)/generate_appcast" --embed-release-notes \
+	rm -f build/releases/*.delta
+	"$(SPARKLE_BIN)/generate_appcast" --embed-release-notes --maximum-deltas 0 \
 		--download-url-prefix "$(DOWNLOADS)/" --link "https://github.com/$(RELEASES_REPO)" build/releases
 	sed -E -i '' 's#$(DOWNLOADS)/($(APP_NAME)-([0-9][0-9.]*)\.dmg)#$(DOWNLOADS)/v\2/\1#g' build/releases/appcast.xml
 	@grep -o 'url="[^"]*"' build/releases/appcast.xml
