@@ -99,6 +99,7 @@ struct Clip: Codable, Identifiable, Equatable, Sendable, FetchableRecord, Mutabl
     /// The same text line by line, with each line's place in the image (RecognizedText as JSON).
     var recognizedLayout: String? = nil
     /// The same text folded (`searchFolded`) for the search index: "Yılmaz" finds "Yilmaz".
+    /// Links: the site's names and the formatted title (`LinkInfo.searchText`), folded the same way.
     var recognizedSearch: String? = nil
     /// Snippets: the name ("Home address"). Snippets are kept like pinned items and never
     /// pruned; search finds them by name and content.
@@ -122,6 +123,8 @@ struct Clip: Codable, Identifiable, Equatable, Sendable, FetchableRecord, Mutabl
             textLines = text.isEmpty ? 0 : text.split(separator: "\n", omittingEmptySubsequences: false).count
         case .link, .color, .file, .email, .phone, .ip:
             searchText = snippetName.map { $0 + "\n" + (text ?? "") } ?? text
+            // Links to known sites: search also finds the site's names and the formatted title.
+            if kind == .link { recognizedSearch = linkInfo?.searchText.searchFolded }
         case .image:
             // Screenshots keep their file path in `text`; search finds them by file name.
             searchText = text.map { ($0 as NSString).lastPathComponent }
@@ -184,7 +187,9 @@ extension Clip {
             // Spreadsheet rows: show the cells apart.
             let cells = kind == .data ? line.replacingOccurrences(of: "\t", with: " · ") : line
             return String(cells.prefix(300))
-        case .link, .color, .phone:
+        case .link:
+            return linkInfo?.heading ?? linkText ?? ""
+        case .color, .phone:
             return text ?? ""
         case .ip:
             return (text ?? "").split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace }).joined(separator: ", ")
@@ -225,7 +230,9 @@ extension Clip {
             parts.append(count == 1 ? L("1 file") : String(localized: "\(number) files"))
         case .code, .data:
             parts.append(format.map(L) ?? kind.title)
-        case .text, .link, .color, .email, .phone, .ip:
+        case .link:
+            parts.append(linkInfo?.site.name ?? kind.title)
+        case .text, .color, .email, .phone, .ip:
             parts.append(kind.title)
         case .secret:
             parts.append(secretReason.map(L) ?? kind.title)
@@ -240,11 +247,22 @@ extension Clip {
     var wordCount: Int { textWords ?? 0 }
     var lineCount: Int { textLines ?? 0 }
 
-    var linkURL: URL? {
+    /// The address. List items hold `searchText` in `text`, which starts with a snippet's name.
+    var linkText: String? {
         guard kind == .link, let text else { return nil }
+        let lines = text.split(separator: "\n", maxSplits: 1).map(String.init)
+        if let snippetName, lines.count == 2, lines[0] == snippetName { return lines[1] }
+        return lines.first
+    }
+
+    var linkURL: URL? {
+        guard let text = linkText else { return nil }
         if text.lowercased().hasPrefix("www.") { return URL(string: "https://" + text) }
         return URL(string: text)
     }
+
+    /// The known site the link goes to (X, GitHub…) and what it points at.
+    var linkInfo: LinkInfo? { linkURL.flatMap(LinkInfo.of) }
 
     var domain: String? { linkURL?.host() }
 

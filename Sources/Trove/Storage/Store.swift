@@ -510,6 +510,17 @@ final class Store {
                 )
             }
         }
+        // v11: links to known sites (X, GitHub…). Search finds them by the site's names and the
+        // formatted title, kept in recognizedSearch, which the search index already reads.
+        migrator.registerMigration("v11-link-sites") { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT id, text FROM clip WHERE kind = 'link'")
+            for row in rows {
+                let clip = Clip(id: row["id"], kind: .link, text: row["text"], rtf: nil, byteSize: 0, contentHash: "",
+                                pinned: false, timesCopied: 0, firstCopiedAt: Date(), lastCopiedAt: Date())
+                guard let search = clip.linkInfo?.searchText.searchFolded else { continue }
+                try db.execute(sql: "UPDATE clip SET recognizedSearch = ? WHERE id = ?", arguments: [search, row["id"] as Int64])
+            }
+        }
         return migrator
     }
 
@@ -893,6 +904,7 @@ final class Store {
             clip.textCharacters = nil
             clip.textWords = nil
             clip.textLines = nil
+            clip.recognizedSearch = nil // A link's site names; set again when the text is still a link.
             clip.prepareDerivedFields()
             try clip.update(db)
         }

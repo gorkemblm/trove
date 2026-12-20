@@ -104,6 +104,31 @@ struct StoreTests {
         XCTAssertEqual(try store.fetch(category: .links, query: "deploy", limit: 10).count, 0)
     }
 
+    @Test func linksToKnownSitesAreFoundBySiteName() throws {
+        try add("https://x.com/ycombinator/status/1868231770094")
+        try add("https://www.google.com/maps/place/Galata+Tower/@41.02,28.97,17z")
+        try add("https://tr.wikipedia.org/wiki/%C4%B0stanbul")
+        try add("https://example.com/twitter-tips")
+        // The old name finds x.com; the plain address that contains the word is found too.
+        XCTAssertEqual(try store.fetch(category: .links, query: "twitter", limit: 10).count, 2)
+        XCTAssertEqual(try store.fetch(category: .all, query: "galata tower", limit: 10).count, 1)
+        XCTAssertEqual(try store.fetch(category: .all, query: "istanbul", limit: 10).count, 1)
+        XCTAssertEqual(try store.fetch(category: .all, query: "vikipedi", limit: 10).count, 1)
+        // The list shows the formatted title and the site.
+        let x = try #require(try store.fetch(category: .all, query: "ycombinator", limit: 1).first)
+        XCTAssertEqual(x.title, "@ycombinator · Post")
+        #expect(x.subtitle.hasPrefix("Arc · X · "))
+    }
+
+    @Test func linkSnippetKeepsItsAddress() throws {
+        let snippet = try store.newSnippet(name: "Repo")
+        try store.updateSnippetText(id: snippet.rowID, "https://github.com/apple/swift")
+        let listed = try #require(try store.fetch(category: .all, query: "", limit: 10).first { $0.id == snippet.id })
+        XCTAssertEqual(listed.linkURL?.absoluteString, "https://github.com/apple/swift")
+        XCTAssertEqual(listed.linkInfo?.site.name, "GitHub")
+        XCTAssertEqual(listed.title, "Repo")
+    }
+
     @Test func testPruneKeepsPinned() throws {
         let old = try add("old", at: Date(timeIntervalSinceNow: -40 * 86_400))
         let pinnedOld = try add("pinned old", at: Date(timeIntervalSinceNow: -40 * 86_400))
@@ -2287,4 +2312,80 @@ struct GroupCopyTests {
 
 extension Duration {
     var ms: String { formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))) }
+}
+
+struct LinkSiteTests {
+    private func info(_ address: String) -> LinkInfo? { URL(string: address).flatMap(LinkInfo.of) }
+    private func heading(_ address: String) -> String? { info(address)?.heading }
+
+    @Test func socialSites() {
+        XCTAssertEqual(heading("https://x.com/ycombinator/status/1868231770094?s=20"), "@ycombinator · Post")
+        XCTAssertEqual(heading("https://twitter.com/natgeo"), "@natgeo")
+        XCTAssertEqual(info("https://mobile.twitter.com/home")?.site.name, "X")
+        #expect(heading("https://x.com/home") == nil)
+        XCTAssertEqual(heading("https://www.instagram.com/natgeo/"), "@natgeo")
+        XCTAssertEqual(heading("https://www.instagram.com/reel/C9xYzAbc/"), "Reel")
+        XCTAssertEqual(heading("https://www.instagram.com/natgeo/p/C9xYzAbc/"), "@natgeo · Post")
+        XCTAssertEqual(heading("https://www.linkedin.com/in/jane-doe-12ab34/"), "Jane Doe")
+        XCTAssertEqual(heading("https://www.linkedin.com/in/ada-lovelace"), "Ada Lovelace")
+        XCTAssertEqual(heading("https://www.linkedin.com/company/acme-labs/"), "Acme Labs")
+        XCTAssertEqual(info("https://www.linkedin.com/in/jane-doe-12ab34/")?.site.badge, "in")
+        XCTAssertEqual(heading("https://www.threads.net/@zuck/post/C1a2b3"), "@zuck · Post")
+        XCTAssertEqual(heading("https://www.tiktok.com/@nasa/video/7301"), "@nasa · Video")
+        XCTAssertEqual(heading("https://bsky.app/profile/jay.bsky.team"), "@jay.bsky.team")
+        XCTAssertEqual(heading("https://www.reddit.com/r/macapps/comments/1abc/best_clipboard_manager/"), "r/macapps · Best clipboard manager")
+        XCTAssertEqual(heading("https://old.reddit.com/r/swift/"), "r/swift")
+    }
+
+    @Test func videoAndMusic() {
+        XCTAssertEqual(heading("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42"), "Video · 0:42")
+        XCTAssertEqual(heading("https://youtu.be/dQw4w9WgXcQ?t=1h2m3s"), "Video · 1:02:03")
+        XCTAssertEqual(heading("https://www.youtube.com/@mkbhd"), "@mkbhd")
+        XCTAssertEqual(heading("https://www.youtube.com/shorts/abc"), "Shorts")
+        XCTAssertEqual(heading("https://open.spotify.com/intl-tr/track/4cOdK2wGLETKBW3PvgPWqT"), "Song")
+        XCTAssertEqual(LinkParser.timestamp("90s"), "1:30")
+        #expect(LinkParser.timestamp("abc") == nil)
+    }
+
+    @Test func workSites() {
+        XCTAssertEqual(heading("https://github.com/apple/swift/pull/7712"), "apple/swift · PR #7712")
+        XCTAssertEqual(heading("https://github.com/apple/swift/issues/12"), "apple/swift · Issue #12")
+        XCTAssertEqual(heading("https://github.com/apple/swift/blob/main/docs/README.md"), "apple/swift · README.md")
+        XCTAssertEqual(heading("https://github.com/apple/swift"), "apple/swift")
+        #expect(heading("https://github.com/settings/profile") == nil)
+        XCTAssertEqual(info("https://docs.google.com/spreadsheets/d/1abc/edit")?.site.name, "Google Sheets")
+        XCTAssertEqual(heading("https://www.notion.so/acme/Meeting-Notes-0a1b2c3d4e5f60718293a4b5c6d7e8f9"), "Meeting Notes")
+        XCTAssertEqual(heading("https://www.figma.com/design/AbC123/Trove-Panel?node-id=1-2"), "Trove Panel")
+        XCTAssertEqual(heading("https://stackoverflow.com/questions/24/how-to-parse-a-url"), "How to parse a url")
+        XCTAssertEqual(heading("https://medium.com/@jane/why-swift-is-fun-3f2a1b4c5d6e"), "Why swift is fun")
+        XCTAssertEqual(heading("https://us02web.zoom.us/j/12345678901?pwd=x"), "Meeting 123 4567 8901")
+        XCTAssertEqual(heading("https://wa.me/905551112233"), "+905551112233 · Chat")
+        XCTAssertEqual(heading("https://t.me/durov"), "@durov")
+    }
+
+    @Test func placesAndReference() {
+        XCTAssertEqual(heading("https://www.google.com/maps/place/Galata+Tower/@41.02,28.97,17z"), "Galata Tower")
+        XCTAssertEqual(info("https://maps.app.goo.gl/AbC123")?.site.name, "Google Maps")
+        XCTAssertEqual(heading("https://tr.wikipedia.org/wiki/%C4%B0stanbul"), "İstanbul")
+        XCTAssertEqual(info("https://tr.m.wikipedia.org/wiki/Ankara")?.page, "Article · TR")
+        XCTAssertEqual(heading("https://www.amazon.de/Some-Great-Book/dp/B0ABC"), "Some Great Book")
+        XCTAssertEqual(info("https://www.amazon.com.tr/dp/B0ABC")?.site.name, "Amazon")
+    }
+
+    @Test func unknownSitesAndLookalikes() {
+        #expect(info("https://example.com/x.com") == nil)
+        #expect(info("https://notx.com/user") == nil)
+        #expect(info("https://github.com.evil.example/apple/swift") == nil)
+        #expect(info("ftp://github.com/apple") == nil)
+    }
+
+    @Test func everySiteHasALogoOrABadge() {
+        for site in [Sites.x, Sites.instagram, Sites.threads, Sites.facebook, Sites.linkedin, Sites.youtube, Sites.tiktok,
+                     Sites.github, Sites.reddit, Sites.wikipedia, Sites.googleMaps, Sites.googleDocs, Sites.googleSheets,
+                     Sites.googleSlides, Sites.googleForms, Sites.googleDrive, Sites.spotify, Sites.notion, Sites.figma,
+                     Sites.medium, Sites.stackOverflow, Sites.whatsapp, Sites.telegram, Sites.discord, Sites.zoom,
+                     Sites.pinterest, Sites.twitch, Sites.bluesky, Sites.mastodon, Sites.amazon, Sites.slack] {
+            #expect(site.badge != nil || SiteLogos.paths[site.id] != nil, "\(site.name)")
+        }
+    }
 }

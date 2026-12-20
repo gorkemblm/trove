@@ -27,6 +27,10 @@ enum SnapshotRunner {
             model.category = .ips
             model.selectedID = clips["ip"]?.id
             try write(render(model), to: outputDirectory.appendingPathComponent("panel-ips-group.png"))
+            model.category = .links
+            model.selectedID = clips["linkX"]?.id
+            try write(render(model), to: outputDirectory.appendingPathComponent("panel-links-group.png"))
+            try write(render(model, dark: false), to: outputDirectory.appendingPathComponent("panel-links-group-light.png"))
             model.category = .all
             model.focusList()
             model.category = .files
@@ -286,7 +290,7 @@ enum SnapshotRunner {
             let headerRegion = CGRect(x: 540, y: 240, width: 130, height: 78) // Below the preview, which ends at y 238.
             model.selectedID = clips["text"]?.id
             let reference = render(model)
-            for name in ["textOther", "link", "linkOther", "image", "file", "color", "email", "phone", "ip", "code", "screenshot", "json", "yaml", "csv"] {
+            for name in ["textOther", "link", "linkOther", "linkX", "linkLinkedIn", "linkMaps", "image", "file", "color", "email", "phone", "ip", "code", "screenshot", "json", "yaml", "csv"] {
                 model.selectedID = clips[name]?.id
                 failures += check(
                     "Detail: Information header and labels stay put (text → \(name))",
@@ -447,6 +451,10 @@ enum SnapshotRunner {
             ("json", #"{"name":"Clipboard","version":"0.1.0","features":["search","hidden","screenshots"],"limits":{"items":5000,"days":30},"encrypted":true}"#,
              "Terminal", "com.apple.Terminal", 55.0),
             ("yaml", "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web # front end\n  labels:\n    app: web\nspec:\n  replicas: 3", "Code", "com.microsoft.VSCode", 56.0),
+            ("linkX", "https://x.com/ycombinator/status/1868231770094", "Safari", "com.apple.Safari", 56.5),
+            ("linkLinkedIn", "https://www.linkedin.com/in/jane-doe-12ab34/", "Mail", "com.apple.mail", 56.6),
+            ("linkMaps", "https://www.google.com/maps/place/Galata+Tower+and+the+Museum+of+Very+Long+Place+Names/@41.02,28.97,17z",
+             "Safari", "com.apple.Safari", 56.7),
             ("csv", "Item\tQty\tPrice\tTotal\nPen\t3\t2.50\t7.50\nNotebook\t1\t8.00\t8.00\nEraser\t2\t1.00\t2.00", "Numbers", "com.apple.iWork.Numbers", 57.0),
         ] {
             clips[name] = try store.ingest(ClipClassifier.textContent(text, rtf: nil),

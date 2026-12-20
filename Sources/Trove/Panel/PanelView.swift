@@ -514,6 +514,8 @@ struct ClipIcon: View {
                 Circle()
                     .fill(Color(red: Double(rgba.r) / 255, green: Double(rgba.g) / 255, blue: Double(rgba.b) / 255).opacity(rgba.a))
                     .frame(width: size * 0.5, height: size * 0.5)
+            } else if let site = clip.linkInfo?.site {
+                SiteLogo(site: site, size: size)
             } else {
                 Image(systemName: clip.isImageFiles ? "photo" : clip.kind.symbol)
                     .font(.system(size: size * 0.48))

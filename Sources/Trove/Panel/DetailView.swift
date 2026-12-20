@@ -106,12 +106,27 @@ struct DetailView: View {
                     .lineLimit(6)
             }
         case .link:
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let info = clip.linkInfo {
+                    // A known site: its logo, the formatted title and the site's name above the address.
+                    HStack(spacing: 10) {
+                        ClipIcon(clip: clip, size: 34)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: info.heading ?? info.site.name)
+                                .font(.system(size: 15, weight: .semibold))
+                                .lineLimit(2)
+                            if info.heading != nil {
+                                Text(verbatim: info.site.name).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                            }
+                        }
+                    }
+                }
                 Text(clip.text ?? "")
-                    .font(.system(size: 14))
+                    .font(.system(size: clip.linkInfo == nil ? 14 : 12.5))
+                    .foregroundStyle(clip.linkInfo == nil ? Theme.text : Theme.muted)
                     .textSelection(.enabled)
                     .lineLimit(6)
-                if let domain = clip.domain {
+                if clip.linkInfo == nil, let domain = clip.domain {
                     Label(domain, systemImage: "globe").font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
             }
@@ -249,7 +264,10 @@ struct InfoRow: Identifiable {
             rows.append(InfoRow(label: L("Words"), value: clip.wordCount.formatted()))
             rows.append(InfoRow(label: L("Lines"), value: clip.lineCount.formatted()))
         case .link:
+            let info = clip.linkInfo
+            rows.append(InfoRow(label: L("Site"), value: info?.site.name ?? missing))
             rows.append(InfoRow(label: L("Domain"), value: clip.domain ?? missing))
+            rows.append(InfoRow(label: L("Page"), value: info?.page ?? missing))
         case .image:
             let size = clip.imageWidth.flatMap { w in clip.imageHeight.map { "\(w) × \($0)" } }
             rows.append(InfoRow(label: L("Dimensions"), value: size ?? missing))

@@ -898,11 +898,11 @@ private struct RecoveryPasswordSheet: View {
 }
 
 
-/// The licences of the libraries inside the app (Resources/Licenses), as their terms require.
+/// The licences of the libraries and icons inside the app (Resources/Licenses), as their terms require.
 struct LicensesView: View {
     @Environment(\.dismiss) private var dismiss
 
-    private static let files = ["GRDB", "SQLCipher", "Sparkle"]
+    private static let files = ["GRDB", "SQLCipher", "Sparkle", "SimpleIcons"]
 
     private func text(_ name: String) -> String {
         Bundle.main.url(forResource: name, withExtension: "txt", subdirectory: "Licenses")
@@ -912,7 +912,7 @@ struct LicensesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Acknowledgements").font(.system(size: 17, weight: .semibold))
-            Text("Trove is built with these open-source libraries.")
+            Text("Trove is built with these open-source libraries and icons.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
             ScrollView {

@@ -95,6 +95,7 @@ The panel opens in the group you used last. Change it in *Settings › General �
 | Feature | What it does | Keys |
 | --- | --- | --- |
 | **Search** | Finds text, links, file names, the app you copied in, and words inside images | type |
+| **Known sites** | Links to X, Instagram, LinkedIn, YouTube, GitHub, Reddit, Wikipedia, Google Maps and about 20 more show the site's logo and a short title (`@user · Post`, `apple/swift · PR #12`); search finds them by the site's name | — |
 | **Groups** | Text, Code, Links, Images, Screenshots, Files, Pinned, Snippets, Hidden… | `/` |
 | **Apps** | Only what you copied in one app; combine with a group and a search | `@` |
 | **Actions** | Everything you can do with an item, each with its shortcut | ⌘K |
@@ -428,7 +429,7 @@ Vendor/GRDB/        GRDB 7 with SQLCipher support
 
 ## Acknowledgements
 
-Trove is built with [GRDB](https://github.com/groue/GRDB.swift) (MIT), [SQLCipher](https://www.zetetic.net/sqlcipher/) Community Edition (BSD-style) and [Sparkle](https://sparkle-project.org) (MIT). Their licences are in *Settings › General › Acknowledgements* and in `Resources/Licenses`.
+Trove is built with [GRDB](https://github.com/groue/GRDB.swift) (MIT), [SQLCipher](https://www.zetetic.net/sqlcipher/) Community Edition (BSD-style) and [Sparkle](https://sparkle-project.org) (MIT). The site logos come from [Simple Icons](https://simpleicons.org) (CC0); the brands are the trademarks of their owners. The licences are in *Settings › General › Acknowledgements* and in `Resources/Licenses`.
 
 Trove is not affiliated with Raycast, Maccy or Alfred; their names appear only to describe what can be imported.
 
