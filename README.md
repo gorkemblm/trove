@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gorkemblm/trove/releases/latest"><img src="https://img.shields.io/badge/version-0.1.0-2F6FEB" alt="Version 0.1.0"></a>
+  <a href="https://github.com/gorkemblm/trove/releases/latest"><img src="https://img.shields.io/badge/version-0.1.1-2F6FEB" alt="Version 0.1.1"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111111?logo=apple&logoColor=white" alt="macOS 14 or later">
   <img src="https://img.shields.io/badge/Apple%20Silicon-native-111111" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/notarized-by%20Apple-2EA043" alt="Notarized by Apple">
@@ -49,7 +49,7 @@
 
 **Download (recommended)**
 
-1. Download **Trove-0.1.0.dmg** from the [latest release](https://github.com/gorkemblm/trove/releases/latest).
+1. Download **Trove-0.1.1.dmg** from the [latest release](https://github.com/gorkemblm/trove/releases/latest).
 2. Open it and drag **Trove** to **Applications**.
 3. Open Trove. A short setup asks where to keep your history, offers a recovery password, and shows how Trove works.
 
